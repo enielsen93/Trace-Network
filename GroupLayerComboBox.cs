@@ -39,6 +39,7 @@ namespace TraceNetwork
         {
             try
             {
+                Console.WriteLine(message);
                 if (string.IsNullOrEmpty(_logPath))
                     return;
                 var line = $"[{DateTime.Now:O}] {message}";
@@ -271,10 +272,35 @@ namespace TraceNetwork
             });
         }
 
-        private static bool NameMatch(string name, params string[] targets)
+        bool NameMatch(string layerName, params string[] candidates)
         {
-            return targets.Any(t =>
-                name.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (string.IsNullOrWhiteSpace(layerName))
+                return false;
+
+            // Normalize layer name:
+            // - lower case
+            // - remove known prefixes before '.'
+            var normalized = Normalize(layerName);
+
+            return candidates.Any(c =>
+                normalized == Normalize(c) ||
+                normalized.Contains(Normalize(c))
+            );
+        }
+
+        string Normalize(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return string.Empty;
+
+            name = name.ToLowerInvariant().Trim();
+
+            // Remove prefix like "main.msm_node" -> "msm_node"
+            int dotIndex = name.LastIndexOf('.');
+            if (dotIndex >= 0 && dotIndex < name.Length - 1)
+                name = name[(dotIndex + 1)..];
+
+            return name;
         }
 
         private List<Layer> FlattenGroupLayer(GroupLayer group)
