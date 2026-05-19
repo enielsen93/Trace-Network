@@ -79,6 +79,8 @@ namespace TraceNetwork
         public static FeatureLayer msm_Node = null;
         public static FeatureLayer msm_Link = null;
         public static FeatureLayer msm_Catchment = null;
+        public static FeatureLayer msm_Weir= null;
+        public static FeatureLayer msm_Orifice = null;
     }
     public class GroupLayerComboBox : ComboBox
     {
@@ -244,6 +246,12 @@ namespace TraceNetwork
                     Layers.msm_Catchment = allLayers.FirstOrDefault(l =>
                         NameMatch(l.Name, "msm_Catchment", "ms_Catchment", "Delopland", "Catchment"));
 
+                    Layers.msm_Weir = allLayers.FirstOrDefault(l =>
+                        NameMatch(l.Name, "msm_Weir", "Overløb", "Weir"));
+
+                    Layers.msm_Orifice = allLayers.FirstOrDefault(l =>
+                        NameMatch(l.Name, "msm_Orifice", "Orifice"));
+
                     FileLogger.Log($"OnSelectionChange: msm_Node={(Layers.msm_Node==null?"null":Layers.msm_Node.Name)}, msm_Link={(Layers.msm_Link==null?"null":Layers.msm_Link.Name)}, msm_Catchment={(Layers.msm_Catchment==null?"null":Layers.msm_Catchment.Name)}");
 
                     try
@@ -258,7 +266,7 @@ namespace TraceNetwork
                         throw;
                     }
 
-                    NetworkService.BuildNetwork(Layers.msm_Node, Layers.msm_Link, Layers.msm_Catchment);
+                    NetworkService.BuildNetwork(Layers.msm_Node, Layers.msm_Link, Layers.msm_Catchment, Layers.msm_Weir, Layers.msm_Orifice);
                     FrameworkApplication.State.Activate("trace_network_TraceNetworkValid");
                     //TraceUpstreamTool.Current.Enabled = true;
                     SearchBox.Current.Enabled = true;
@@ -384,13 +392,13 @@ namespace TraceNetwork.Network
         public Node To { get; set; }
         public string Id { get; }
 
-        public Link(string id, string fromId, string toId, Polyline geom)
+        public Link(string id, string fromId, string toId, Polyline geom, string Source)
         {
             FromId = fromId;
             ToId = toId;
             Geometry = geom;
             Id = id;
-            
+            Source = Source;
         }
     }
 

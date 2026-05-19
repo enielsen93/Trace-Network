@@ -76,13 +76,19 @@ namespace TraceNetwork
                 try
                 {
                     string dbPath = muDatabase;
-
-                    FileLogger.Log("Getting extent from SQLite...");
-                    var (xmin, ymin, xmax, ymax) = GetExtentFromSQLite(dbPath);
-                    FileLogger.Log($"Extent: {xmin},{ymin},{xmax},{ymax}");
-
-                    FileLogger.Log("Reading embedded lyrx...");
                     string content = ReadEmbeddedLyrx();
+                    try {
+                        //FileLogger.Log("Getting extent from SQLite...");
+                        var (xmin, ymin, xmax, ymax) = GetExtentFromSQLite(dbPath);
+                        //FileLogger.Log($"Extent: {xmin},{ymin},{xmax},{ymax}");
+                        //FileLogger.Log("Replacing extent in lyrx...");
+                        content = ReplaceExtent(content, xmin, ymin, xmax, ymax);
+                    }
+                    catch (Exception ex)
+                    {
+                        FileLogger.LogException(ex, "GetExtentFromSQLite");
+                    }
+                    //FileLogger.Log("Reading embedded lyrx...");
 
                     if (string.IsNullOrEmpty(content))
                     {
@@ -90,14 +96,14 @@ namespace TraceNetwork
                         continue;
                     }
 
-                    FileLogger.Log("Replacing database in lyrx...");
+                    //FileLogger.Log("Replacing database in lyrx...");
                     content = ReplaceDatabase(content, dbPath);
 
-                    FileLogger.Log("Replacing extent in lyrx...");
-                    content = ReplaceExtent(content, xmin, ymin, xmax, ymax);
-
-                    FileLogger.Log("Updating select fields...");
+                    //FileLogger.Log("Updating select fields...");
                     content = UpdateSelectFields(content, dbPath);
+
+                    content = ReplaceOIDField(content, dbPath);
+
 
                     content = Regex.Replace(
                         content,
@@ -106,15 +112,15 @@ namespace TraceNetwork
                         RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
                     string tempFile = Path.Combine(Path.GetTempPath(), "mike_project_layer_modified.lyrx");
-                    FileLogger.Log($"Writing temp lyrx: {tempFile}");
+                    //FileLogger.Log($"Writing temp lyrx: {tempFile}");
 
                     File.WriteAllText(tempFile, content);
 
-                    FileLogger.Log("Temp lyrx written successfully");
+                    //FileLogger.Log("Temp lyrx written successfully");
 
                     await QueuedTask.Run(() =>
                     {
-                        FileLogger.Log("QueuedTask started: creating layer");
+                        //  FileLogger.Log("QueuedTask started: creating layer");
 
                         try
                         {
@@ -129,7 +135,7 @@ namespace TraceNetwork
                             string name = Path.GetFileNameWithoutExtension(muDatabase);
                             layer.SetName(name);
 
-                            FileLogger.Log($"Layer created and named: {name}");
+                            //  FileLogger.Log($"Layer created and named: {name}");
                         }
                         catch (Exception ex)
                         {
@@ -138,15 +144,15 @@ namespace TraceNetwork
                         }
                     });
 
-                    FileLogger.Log($"Finished processing: {muDatabase}");
-                }
-                catch (Exception ex)
-                {
-                    FileLogger.Log($"FATAL ERROR processing {muDatabase}: {ex}");
-                }
+                    //FileLogger.Log($"Finished processing: {muDatabase}");
+                    }
+                    catch (Exception ex)
+                    {
+                        FileLogger.Log($"FATAL ERROR processing {muDatabase}: {ex}");
+                    }
             }
 
-            FileLogger.Log("All databases processed");
+            //FileLogger.Log("All databases processed");
         }
         private (double xmin, double ymin, double xmax, double ymax) GetExtentFromSQLite(string dbPath)
         {
@@ -158,12 +164,12 @@ namespace TraceNetwork
 
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
-        SELECT 
-    MIN(ST_X(geometry)) as xmin,
-    MIN(ST_Y(geometry)) as ymin,
-    MAX(ST_X(geometry)) as xmax,
-    MAX(ST_Y(geometry)) as ymax
-        FROM msm_Node;";
+                    SELECT 
+                MIN(ST_X(geometry)) as xmin,
+                MIN(ST_Y(geometry)) as ymin,
+                MAX(ST_X(geometry)) as xmax,
+                MAX(ST_Y(geometry)) as ymax
+                    FROM msm_Node;";
 
             using var reader = cmd.ExecuteReader();
             reader.Read();
@@ -190,8 +196,38 @@ namespace TraceNetwork
             return content;
         }
 
+        private string ReplaceOIDField(string content, string dbPath)
+        {
+            using var conn = new SqliteConnection($"Data Source={dbPath}");
+            conn.Open();
 
-private string ReplaceExtent(string text, double xmin, double ymin, double xmax, double ymax)
+            bool hasObjectId =
+                new SqliteCommand(
+                    "SELECT 1 FROM pragma_table_info('msm_Node') WHERE name = 'OBJECTID' LIMIT 1;",
+                    conn)
+                .ExecuteScalar() != null;
+
+            if (hasObjectId)
+                {
+                content = Regex.Replace(
+                    content,
+                    @"SELECT\s+muid\b",
+                    "SELECT OBJECTID, muid",
+                    RegexOptions.IgnoreCase
+                );
+                content = Regex.Replace(
+                content,
+                "\"oIDFields\"\\s*:\\s*\"muid\"",
+                "\"oIDFields\":\"OBJECTID\""
+            );
+            }
+
+
+            return content;
+        }
+
+
+        private string ReplaceExtent(string text, double xmin, double ymin, double xmax, double ymax)
     {
         return Regex.Replace(text, "\"extent\"\\s*:\\s*\\{.*?\\}",
             match =>

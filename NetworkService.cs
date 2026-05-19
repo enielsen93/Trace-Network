@@ -31,7 +31,7 @@ namespace TraceNetwork.Network
         /// Build the network graph from two already-loaded FeatureLayers.
         /// Must be called inside QueuedTask.Run().
         /// </summary>
-        public static void BuildNetwork(FeatureLayer nodeLayer, FeatureLayer linkLayer, FeatureLayer msm_Catchment)
+        public static void BuildNetwork(FeatureLayer nodeLayer, FeatureLayer linkLayer, FeatureLayer msm_Catchment, FeatureLayer msm_Weir, FeatureLayer msm_Orifice)
         {
             Table catchConTable;
 
@@ -189,7 +189,95 @@ namespace TraceNetwork.Network
                                 && Nodes.TryGetValue(fromId, out var fromNode)
                                 && Nodes.TryGetValue(toId, out var toNode))
                             {
-                                var link = new Link(id, fromId, toId, geom)
+                                var link = new Link(id, fromId, toId, geom, "msm_Link")
+                                {
+                                    From = fromNode,
+                                    To = toNode,
+                                };
+                                fromNode.Outgoing.Add(link);
+                                toNode.Incoming.Add(link);
+                                Links.Add(link);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (msm_Weir!= null)
+            {
+                var linkTable = msm_Weir.GetTable();
+                var fieldNames = msm_Weir.GetFieldDescriptions().Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                FromNodeField = "fromnodeid";
+                ToNodeField = "tonodeid";
+
+                string geometryField = null;
+                if (fieldNames.Contains("geometry"))
+                    geometryField = "geometry";
+                else if (fieldNames.Contains("shape"))
+                    geometryField = "shape";
+                else
+                    throw new Exception("No suitable geometry field ('geometry' or 'shape') found.");
+
+                using (var linkCursor = msm_Weir.Search())
+                {
+                    while (linkCursor.MoveNext())
+                    {
+                        using (var row = linkCursor.Current)
+                        {
+                            var id = row["muid"]?.ToString();
+                            var fromId = row[FromNodeField]?.ToString();
+                            var toId = row[ToNodeField]?.ToString();
+                            var geom = row[geometryField] as Polyline;
+
+                            if (fromId != null && toId != null
+                                && Nodes.TryGetValue(fromId, out var fromNode)
+                                && Nodes.TryGetValue(toId, out var toNode))
+                            {
+                                var link = new Link(id, fromId, toId, geom, "msm_Weir")
+                                {
+                                    From = fromNode,
+                                    To = toNode,
+                                };
+                                fromNode.Outgoing.Add(link);
+                                toNode.Incoming.Add(link);
+                                Links.Add(link);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (msm_Orifice != null)
+            {
+                var linkTable = msm_Orifice.GetTable();
+                var fieldNames = msm_Orifice.GetFieldDescriptions().Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                FromNodeField = "fromnodeid";
+                ToNodeField = "tonodeid";
+
+                string geometryField = null;
+                if (fieldNames.Contains("geometry"))
+                    geometryField = "geometry";
+                else if (fieldNames.Contains("shape"))
+                    geometryField = "shape";
+                else
+                    throw new Exception("No suitable geometry field ('geometry' or 'shape') found.");
+
+                using (var linkCursor = msm_Orifice.Search())
+                {
+                    while (linkCursor.MoveNext())
+                    {
+                        using (var row = linkCursor.Current)
+                        {
+                            var id = row["muid"]?.ToString();
+                            var fromId = row[FromNodeField]?.ToString();
+                            var toId = row[ToNodeField]?.ToString();
+                            var geom = row[geometryField] as Polyline;
+
+                            if (fromId != null && toId != null
+                                && Nodes.TryGetValue(fromId, out var fromNode)
+                                && Nodes.TryGetValue(toId, out var toNode))
+                            {
+                                var link = new Link(id, fromId, toId, geom, "msm_Weir")
                                 {
                                     From = fromNode,
                                     To = toNode,

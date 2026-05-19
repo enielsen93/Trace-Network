@@ -31,6 +31,8 @@ namespace TraceNetwork
     {
         public static SearchBox Current { get; private set; }
         private bool _isInitialized;
+        private const int MaxHistory = 5;
+        private readonly List<string> _history = new();
 
         /// <summary>
         /// Combo Box constructor
@@ -69,7 +71,8 @@ namespace TraceNetwork
             if (string.IsNullOrEmpty(text))
                 return;
 
-            // TODO  Code behavior when selection changes.    
+            AddToHistory(text);
+
             // Heuristics: contains =, AND, OR, LIKE, >, <, etc.
             string[] sqlOperators = { "=", ">", "<", ">=", "<=", "<>", "LIKE", "IN", "IS", "BETWEEN" };
             string[] logicOperators = { "AND", "OR", "NOT" };
@@ -92,10 +95,26 @@ namespace TraceNetwork
             }
             QueuedTask.Run(() =>
              {
-                 Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
+                 if (Layers.msm_Node != null)
+                     {
+                     Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
+                 }
+                 if (Layers.msm_Link != null)
+                 { 
                  Layers.msm_Link.Select(query_filter, SelectionCombinationMethod.New);
-                 Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
-
+                 }
+                 if (Layers.msm_Catchment != null)
+                    {
+                     Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
+                 }
+                 if (Layers.msm_Weir != null)
+                 {
+                     Layers.msm_Weir.Select(query_filter, SelectionCombinationMethod.New);
+                 }
+                 if (Layers.msm_Orifice != null)
+                 {
+                     Layers.msm_Orifice.Select(query_filter, SelectionCombinationMethod.New);
+                 }
                  MapView.Active.ZoomToSelected();
 
              });
@@ -119,7 +138,7 @@ namespace TraceNetwork
 
             var upper = item.Text.ToUpperInvariant();
             var isSql = false;
-            if( sqlOperators.Any(op => upper.Contains(op)) ||
+            if (sqlOperators.Any(op => upper.Contains(op)) ||
                    logicOperators.Any(op => upper.Contains($" {op} ")))
             {
                 isSql = true;
@@ -127,17 +146,51 @@ namespace TraceNetwork
             var query_filter = new QueryFilter { };
             if (!isSql)
             {
-                query_filter = new QueryFilter { WhereClause = $"MUID = '{item.Text}'" }; 
+                query_filter = new QueryFilter { WhereClause = $"MUID = '{item.Text}'" };
             }
             else
             {
                 query_filter = new QueryFilter { WhereClause = item.Text };
             }
-            Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
-            Layers.msm_Link.Select(query_filter, SelectionCombinationMethod.New);
-            Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
-
+            QueuedTask.Run(() =>
+            { 
+                if (Layers.msm_Node != null)
+                {
+                    Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
+                }
+                if (Layers.msm_Link != null)
+                {
+                    Layers.msm_Link.Select(query_filter, SelectionCombinationMethod.New);
+                }
+                if (Layers.msm_Catchment != null)
+                {
+                    Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
+                }
+            });
         }
+        private void AddToHistory(string text)
+        {
+            // Remove duplicate if already exists
+            _history.RemoveAll(x =>
+                x.Equals(text, StringComparison.OrdinalIgnoreCase));
 
+            // Insert newest at top
+            _history.Insert(0, text);
+
+            // Keep only latest 5
+            if (_history.Count > MaxHistory)
+                _history.RemoveRange(MaxHistory, _history.Count - MaxHistory);
+
+            RefreshDropdown();
+        }
+        private void RefreshDropdown()
+        {
+            Clear();
+
+            foreach (var item in _history)
+            {
+                Add(new ComboBoxItem(item));
+            }
+        }
     }
 }
