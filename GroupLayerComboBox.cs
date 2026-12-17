@@ -37,21 +37,21 @@ namespace TraceNetwork
 
         public static void Log(string message)
         {
-            try
-            {
-                Console.WriteLine(message);
-                if (string.IsNullOrEmpty(_logPath))
-                    return;
-                var line = $"[{DateTime.Now:O}] {message}";
-                lock (_sync)
-                {
-                    File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
-                }
-            }
-            catch
-            {
-                // ignore
-            }
+            //try
+            //{
+            //    Console.WriteLine(message);
+            //    if (string.IsNullOrEmpty(_logPath))
+            //        return;
+            //    var line = $"[{DateTime.Now:O}] {message}";
+            //    lock (_sync)
+            //    {
+            //        File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
+            //    }
+            //}
+            //catch
+            //{
+            //    // ignore
+            //}
         }
 
         public static void LogException(Exception ex, string context = null)

@@ -74,7 +74,7 @@ namespace TraceNetwork
             AddToHistory(text);
 
             // Heuristics: contains =, AND, OR, LIKE, >, <, etc.
-            string[] sqlOperators = { "=", ">", "<", ">=", "<=", "<>", "LIKE", "IN", "IS", "BETWEEN" };
+            string[] sqlOperators = { "=", ">", "<", ">=", "<=", "<>", " LIKE", " IN", " IS", " BETWEEN" };
             string[] logicOperators = { "AND", "OR", "NOT" };
 
             var upper = text.ToUpperInvariant();
@@ -94,30 +94,32 @@ namespace TraceNetwork
                 query_filter = new QueryFilter { WhereClause = text };
             }
             QueuedTask.Run(() =>
-             {
-                 if (Layers.msm_Node != null)
-                     {
-                     Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
-                 }
-                 if (Layers.msm_Link != null)
-                 { 
-                 Layers.msm_Link.Select(query_filter, SelectionCombinationMethod.New);
-                 }
-                 if (Layers.msm_Catchment != null)
-                    {
-                     Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
-                 }
-                 if (Layers.msm_Weir != null)
-                 {
-                     Layers.msm_Weir.Select(query_filter, SelectionCombinationMethod.New);
-                 }
-                 if (Layers.msm_Orifice != null)
-                 {
-                     Layers.msm_Orifice.Select(query_filter, SelectionCombinationMethod.New);
-                 }
-                 MapView.Active.ZoomToSelected();
+            {
+                TrySelect(Layers.msm_Node, query_filter);
+                TrySelect(Layers.msm_Link, query_filter);
+                TrySelect(Layers.msm_Catchment, query_filter);
+                TrySelect(Layers.msm_Weir, query_filter);
+                TrySelect(Layers.msm_Orifice, query_filter);
 
-             });
+                MapView.Active?.ZoomToSelected();
+            });
+
+            void TrySelect(FeatureLayer layer, QueryFilter filter)
+            {
+                if (layer == null)
+                    return;
+
+                try
+                {
+                    layer.Select(filter, SelectionCombinationMethod.New);
+                }
+                catch (Exception ex)
+                {
+                    // optionally filter expected ArcGIS query exceptions if you want
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Selection failed on {layer.Name}: {ex.Message}");
+                }
+            }
             base.OnTextChange(text);
         }
         protected override void OnSelectionChange(ComboBoxItem item)
@@ -153,20 +155,32 @@ namespace TraceNetwork
                 query_filter = new QueryFilter { WhereClause = item.Text };
             }
             QueuedTask.Run(() =>
-            { 
-                if (Layers.msm_Node != null)
-                {
-                    Layers.msm_Node.Select(query_filter, SelectionCombinationMethod.New);
-                }
-                if (Layers.msm_Link != null)
-                {
-                    Layers.msm_Link.Select(query_filter, SelectionCombinationMethod.New);
-                }
-                if (Layers.msm_Catchment != null)
-                {
-                    Layers.msm_Catchment.Select(query_filter, SelectionCombinationMethod.New);
-                }
+            {
+                TrySelect(Layers.msm_Node, query_filter);
+                TrySelect(Layers.msm_Link, query_filter);
+                TrySelect(Layers.msm_Catchment, query_filter);
+                TrySelect(Layers.msm_Weir, query_filter);
+                TrySelect(Layers.msm_Orifice, query_filter);
+
+                MapView.Active?.ZoomToSelected();
             });
+
+            void TrySelect(FeatureLayer layer, QueryFilter filter)
+            {
+                if (layer == null)
+                    return;
+
+                try
+                {
+                    layer.Select(filter, SelectionCombinationMethod.New);
+                }
+                catch (Exception ex)
+                {
+                    // optionally filter expected ArcGIS query exceptions if you want
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Selection failed on {layer.Name}: {ex.Message}");
+                }
+            }
         }
         private void AddToHistory(string text)
         {

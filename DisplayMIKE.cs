@@ -17,10 +17,10 @@ using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms; 
@@ -42,8 +42,85 @@ namespace TraceNetwork
             }
         }
 
+        private bool ShowDetailedOptions(out bool headLoss, out bool coverType)
+        {
+            headLoss = false;
+            coverType = false;
+
+            using (Form form = new Form())
+            {
+                form.Text = "Detailed MIKE+ Display";
+                form.Width = 300;
+                form.Height = 175;
+                form.FormBorderStyle = FormBorderStyle.FixedDialog;
+                form.StartPosition = FormStartPosition.CenterScreen;
+                form.MaximizeBox = false;
+                form.MinimizeBox = false;
+
+                System.Windows.Forms.CheckBox chkHeadLoss = new System.Windows.Forms.CheckBox
+                {
+                    Text = "Display Manhole Head Loss",
+                    Left = 15,
+                    Top = 15,
+                    AutoSize = true
+                };
+
+                System.Windows.Forms.CheckBox chkCoverType = new System.Windows.Forms.CheckBox
+                {
+                    Text = "Display Manhole Cover Type",
+                    Left = 15,
+                    Top = 45,
+                    AutoSize = true
+                };
+
+                System.Windows.Forms.Button btnOK = new System.Windows.Forms.Button
+                {
+                    Text = "OK",
+                    DialogResult = DialogResult.OK,
+                    Width = 75,
+                    Left = 110,
+                    Top = 85
+                };
+
+                System.Windows.Forms.Button btnCancel = new System.Windows.Forms.Button
+                {
+                    Text = "Cancel",
+                    DialogResult = DialogResult.Cancel,
+                    Width = 75,
+                    Left = 195,
+                    Top = 85
+                };
+
+                form.Controls.Add(chkHeadLoss);
+                form.Controls.Add(chkCoverType);
+                form.Controls.Add(btnOK);
+                form.Controls.Add(btnCancel);
+
+                form.AcceptButton = btnOK;
+                form.CancelButton = btnCancel;
+
+                if (form.ShowDialog() != DialogResult.OK)
+                    return false;
+
+                headLoss = chkHeadLoss.Checked;
+                coverType = chkCoverType.Checked;
+
+                return true;
+            }
+        }
+
         protected override async void OnClick()
         {
+            bool detailed = (Control.ModifierKeys & Keys.Shift) == Keys.Shift;
+            bool headLoss = false;
+            bool coverType = false;
+
+            if (detailed)
+            {
+                if (!ShowDetailedOptions(out headLoss, out coverType))
+                    return;
+            }
+
             var dialog = new OpenFileDialog
             {
                 Title = "Select SQLite database(s)",
@@ -101,8 +178,15 @@ namespace TraceNetwork
 
                     //FileLogger.Log("Updating select fields...");
                     content = UpdateSelectFields(content, dbPath);
+                    content = Regex.Replace(
+                                content,
+                                @"\s*""queryFields""\s*:\s*\[[^\]]*\],?",
+                                "",
+                                RegexOptions.Singleline);
 
                     content = ReplaceOIDField(content, dbPath);
+                    
+                    content = UpdateLabelExpression(content, coverType, headLoss);
 
 
                     content = Regex.Replace(
@@ -154,6 +238,28 @@ namespace TraceNetwork
 
             //FileLogger.Log("All databases processed");
         }
+
+        private string UpdateLabelExpression(string content, bool displayCoverType, bool displayHeadLoss)
+        {
+            if (displayHeadLoss)
+            {
+                content = content.Replace(
+                    "display_headloss = False",
+                    "display_headloss = True"
+                );
+            }
+            
+            if (displayCoverType)
+            {
+                content = content.Replace(
+                    "display_covertypeno = False",
+                    "display_covertypeno = True"
+                );
+            }
+
+            return content;
+        }
+
         private (double xmin, double ymin, double xmax, double ymax) GetExtentFromSQLite(string dbPath)
         {
             SQLitePCL.Batteries.Init();
@@ -253,28 +359,48 @@ namespace TraceNetwork
 
     private string UpdateSelectFields(string content, string dbPath)
         {
-            return Regex.Replace(content,
+            var pattern = new Regex(
                 @"select\s+(.+?)\s+from\s+([\w.]+)",
-                match =>
+                RegexOptions.IgnoreCase | RegexOptions.Singleline
+            );
+
+            var result = new System.Text.StringBuilder();
+            int lastIndex = 0;
+
+            foreach (Match match in pattern.Matches(content))
+            {
+                // append text before match
+                result.Append(content, lastIndex, match.Index - lastIndex);
+
+                string table = match.Groups[2].Value.Split('.').Last();
+
+                try
                 {
-                    string table = match.Groups[2].Value;
+                    var fields = GetFieldsFromSQLite(dbPath, table);
 
-                    try
+                    if (fields.Count == 0)
                     {
-                        var fields = GetFieldsFromSQLite(dbPath, table);
-
-                        if (fields.Count == 0)
-                            return match.Value;
-
-                        return $"select {string.Join(", ", fields)} from {table}";
+                        result.Append(match.Value);
                     }
-                    catch (Exception e)
+                    else
                     {
-                        System.Diagnostics.Debug.WriteLine($"Skipping {table}: {e.Message}");
-                        return match.Value;
+                        var replacement = $"select {string.Join(", ", fields)} from {table}";
+                        result.Append(replacement);
                     }
-                },
-                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+                }
+                catch (Exception e)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Skipping {table}: {e}");
+                    result.Append(match.Value);
+                }
+
+                lastIndex = match.Index + match.Length;
+            }
+
+            // append remainder
+            result.Append(content, lastIndex, content.Length - lastIndex);
+
+            return result.ToString();
         }
 
         private List<string> GetFieldsFromSQLite(string dbPath, string tableName)

@@ -247,7 +247,7 @@ namespace TraceNetwork.Network
                 }
             }
 
-            if (msm_Orifice != null)
+            if (msm_Orifice != null && msm_Orifice.GetTable() != null)
             {
                 var linkTable = msm_Orifice.GetTable();
                 var fieldNames = msm_Orifice.GetFieldDescriptions().Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -1,11 +1,11 @@
 ﻿<ArcGIS defaultAssembly="TraceNetwork.dll" defaultNamespace="TraceNetwork" xmlns="http://schemas.esri.com/DADF/Registry" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://schemas.esri.com/DADF/Registry file:///C:/Program%20Files/ArcGIS/Pro/bin/ArcGIS.Desktop.Framework.xsd">
-  <AddInInfo id="{9e722d5c-1c43-4b94-977f-fcf71ef17cd2}" version="1.6.1" desktopVersion="3.3">
+  <AddInInfo id="{9e722d5c-1c43-4b94-977f-fcf71ef17cd2}" version="1.9.0" desktopVersion="3.3">
     <Name>Trace Network</Name>
     <Description>Trace Network of MIKE Database</Description>
     <Image>Images\AddinTraceUpstream32.png</Image>
     <Author>ELNN</Author>
-    <Company>Ramboll</Company>
-    <Date>15/04/2026</Date>
+    <Company></Company>
+    <Date>25/11/2026</Date>
     <Subject>Framework</Subject>
   </AddInInfo>
   <modules>
@@ -15,6 +15,7 @@
           <group refID="trace_network_Group1" />
           <group refID="trace_network_CatchmentsGroup" />
           <group refID="trace_network_MikeToolboxGroup" />
+          <group refID="trace_network_SelectionFilesGroup" />
         </tab>
       </tabs>
       <groups>
@@ -26,6 +27,7 @@
           <control refID="trace_network_TraceUpstreamTool" />
           <control refID="trace_network_TraceBetweenTool" />
           <control refID="trace_network_HelpButton" />
+		    <control refID="trace_network_OpenMikeDatabaseFolder" />
         </group>
         <group id="trace_network_CatchmentsGroup" caption="Catchments">
           <control refID="trace_network_SummarizeCatchmentsButton" />
@@ -35,6 +37,10 @@
         </group>
         <group id="trace_network_MikeToolboxGroup" caption="MIKE Toolbox">
           <control refID="trace_network_InstallMikeToolbox" />
+        </group>
+        <group id="trace_network_SelectionFilesGroup" caption="Selection Files">
+          <control refID="trace_network_OpenSelectionFile" />
+          <control refID="trace_network_SaveSelectionFile" />
         </group>
       </groups>
 		<controls>
@@ -47,7 +53,7 @@
 
 			<button id="trace_network_SummarizeCatchmentsButton" className="SummarizeCatchmentsButton" loadOnClick="true" smallImage="Images\AddinCadastre16.png" largeImage="Images\AddinCadastre32.png" caption="Summarize Catchments" tooltip="Summarize catchment properties for selected layer" group="trace_network_Group1" showText="true" condition="trace_network_CatchmentLayerComboBoxValidCondition" />
 
-			<button id="trace_network_ConnectCatchment" className="ConnectCatchment" loadOnClick="true" smallImage="Images\AddinCadastre16.png" largeImage="Images\AddinCadastre32.png" caption="Connect Catchment" tooltip="Connect selected catchments to the network" group="trace_network_Group1" showText="true" condition="trace_network_CatchmentLayerComboBoxValidCondition" />
+			<button id="trace_network_ConnectCatchment" className="ConnectCatc hment" loadOnClick="true" smallImage="Images\AddinCadastre16.png" largeImage="Images\AddinCadastre32.png" caption="Connect Catchment" tooltip="Connect selected catchments to the network" group="trace_network_Group1" showText="true" condition="trace_network_CatchmentLayerComboBoxValidCondition" />
 
 			<tool id="trace_network_ReplaceCatchmentConnections" className="ReplaceCatchmentConnections" loadOnClick="true" smallImage="Images\AddinConnectCatchment32.png" largeImage="Images\AddinConnectCatchment32.png" caption="Replace Catchment Connections" tooltip="Replace existing catchment connections with new ones" group="trace_network_Group1" showText="true" condition="trace_network_CatchmentLayerComboBoxValidCondition" />
 
@@ -56,7 +62,11 @@
 			<button id="trace_network_HelpButton" className="HelpButton" loadOnClick="true" smallImage="Images\AddinInfo32.png" largeImage="Images/AddinInfo32.png" caption="Help" tooltip="Open help documentation" group="trace_network_Group1" showText="true" />
 
 			<button id="trace_network_DisplayMIKE" caption="Display MIKE" className="DisplayMIKE" loadOnClick="true" smallImage="Images\DisplayMIKE32.png" largeImage="Images\DisplayMIKE32.png" tooltip="Open or display MIKE+ interface" group="trace_network_Group1"/>
+			<button id="trace_network_OpenMikeDatabaseFolder" className="OpenMikeDatabaseFolderButton" loadOnClick="true" smallImage="Images\OpenFolder32.png" largeImage="Images\OpenFolder32.png" caption="Open MIKE DB Folder" tooltip="Open folder containing the MIKE database used by the selected group" group="trace_network_Group1" showText="true" />
 			<button id="trace_network_ReloadButton" className="ReloadButton" loadOnClick="true" smallImage="Images\reload.png" caption="Reload" tooltip="Reload data and refresh the add-in" group="trace_network_Group1" size="Large" showText="true" />
+            <button id="trace_network_OpenSelectionFile" className="OpenSelectionFileButton" loadOnClick="true" smallImage="Images\openselectionfile32.png" largeImage="Images\openselectionfile32.png" caption="Open Selection File" tooltip="Open a .mus selection file" group="trace_network_SelectionFilesGroup" showText="true" />
+
+            <button id="trace_network_SaveSelectionFile" className="SaveSelectionFileButton" loadOnClick="true" smallImage="Images\openselectionfile32.png" largeImage="Images\openselectionfile32.png" caption="Save Selection File" tooltip="Save selection to a .mus file" group="trace_network_SelectionFilesGroup" showText="true" />
 
 			<button id="trace_network_InstallMikeToolbox" className="InstallMikeToolboxButton" loadOnClick="true" smallImage="Images\AddinInstall32.png" largeImage="Images\AddinInstall32.png" caption="Install MIKE Toolbox" tooltip="Install or register MIKE toolbox for ArcGIS Pro" group="trace_network_Group1" showText="true" />
 		</controls>

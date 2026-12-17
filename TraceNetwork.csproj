@@ -11,8 +11,11 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <None Remove="Images\DisplayMIKE+32.jpg" />
+	  <None Remove="Images\DisplayMIKE+32.png" />
 	  <None Remove="Images\DisplayMIKE32.jpg" />
 	  <None Remove="Images\DisplayMIKE32.png" />
+	  <None Remove="Images\OpenFolder32.png" />
+	  <None Remove="Images\openselectionfile32.png" />
 	  <None Remove="Templates\MIKE+ Project.lyrx" />
 	</ItemGroup>
 	<ItemGroup>
@@ -29,8 +32,11 @@
 		<Content Include="Images\AddinTraceUpstream32.png" />
 		<Content Include="Images\AddinTraceUpstreamSmall.png" />
 		<Content Include="Images\DisplayMIKE+32.jpg" />
+		<Content Include="Images\DisplayMIKE+32.png" />
 		<Content Include="Images\DisplayMIKE32.jpg" />
 		<Content Include="Images\DisplayMIKE32.png" />
+		<Content Include="Images\OpenFolder32.png" />
+		<Content Include="Images\openselectionfile32.png" />
 		<Content Include="Images\reload.png" />
 	</ItemGroup>
 

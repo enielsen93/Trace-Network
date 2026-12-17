@@ -47,6 +47,7 @@ namespace TraceNetwork
         private async Task PopulateAsync()
         {
             Clear();   // ArcGIS Pro SDK method
+
             await QueuedTask.Run(() =>
             {
                 var map = MapView.Active?.Map;
